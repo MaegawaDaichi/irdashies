@@ -6,6 +6,7 @@ interface StatusBadgeProps {
   textColor?: string;
   borderColorClass: string;
   animate?: boolean;
+  animateBorder?: boolean;
   children: ReactNode;
   additionalClasses?: string;
   /**
@@ -20,6 +21,7 @@ const StatusBadge = ({
   textColor = 'text-white',
   borderColorClass,
   animate,
+  animateBorder = false,
   children,
   additionalClasses = '',
   backgroundColor,
@@ -30,9 +32,15 @@ const StatusBadge = ({
 
   return (
     <span
-      className={`${textColor} ${baseClasses} ${borderColorClass} ${animationClass} ${additionalClasses}`}
+      className={`${textColor} ${baseClasses} ${animateBorder ? 'relative border-transparent' : borderColorClass} ${animationClass} ${additionalClasses}`}
       style={backgroundColor ? { backgroundColor } : undefined}
     >
+      {animateBorder && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute -inset-[2px] rounded-[inherit] border-2 animate-pulse ${borderColorClass}`}
+        />
+      )}
       {children}
     </span>
   );
@@ -212,7 +220,7 @@ export const DriverStatusBadges = memo(
                   ? 'border-red-500'
                   : 'border-yellow-500'
             }
-            animate={!pitInStall}
+            animateBorder={!pitInStall && !isMinimal}
           >
             PIT
           </StatusBadge>

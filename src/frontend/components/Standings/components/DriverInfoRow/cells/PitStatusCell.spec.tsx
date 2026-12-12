@@ -58,16 +58,27 @@ describe('PitStatusCell', () => {
       </table>
     );
     const { getByText, rerender } = render(cell(2, 3));
-    expect(getByText('PIT').className).toContain('border-yellow-500');
-    expect(getByText('PIT').className).toContain('animate-pulse');
+    expect(getByText('PIT').className).not.toContain('animate-pulse');
+    expect(
+      getByText('PIT').querySelector('[aria-hidden="true"]')?.className
+    ).toContain('border-yellow-500');
+    expect(
+      getByText('PIT').querySelector('[aria-hidden="true"]')?.className
+    ).toContain('animate-pulse');
 
     rerender(cell(1, 2));
     expect(getByText('PIT').className).toContain('border-red-500');
     expect(getByText('PIT').className).not.toContain('animate-pulse');
+    expect(getByText('PIT').querySelector('.animate-pulse')).toBeNull();
 
     rerender(cell(2, 1));
-    expect(getByText('PIT').className).toContain('border-yellow-500');
-    expect(getByText('PIT').className).toContain('animate-pulse');
+    expect(getByText('PIT').className).not.toContain('animate-pulse');
+    expect(
+      getByText('PIT').querySelector('[aria-hidden="true"]')?.className
+    ).toContain('border-yellow-500');
+    expect(
+      getByText('PIT').querySelector('[aria-hidden="true"]')?.className
+    ).toContain('animate-pulse');
   });
 
   it('keeps TOW when the car arrives in its stall by towing', () => {
@@ -84,20 +95,24 @@ describe('PitStatusCell', () => {
     expect(queryByText('PIT')).toBeNull();
   });
 
-  it('stops pulsing inside the box while respecting minimal badge styling', () => {
-    const { getByText } = renderInTable(
-      <PitStatusCell
-        onPitRoad
-        currentSessionType="Race"
-        lastLap={10}
-        carTrackSurface={1}
-        prevCarTrackSurface={2}
-        isMinimal
-      />
-    );
-    expect(getByText('PIT').className).toContain('border-transparent');
-    expect(getByText('PIT').className).not.toContain('animate-pulse');
-  });
+  it.each([1, 2])(
+    'keeps minimal PIT badges static on surface %s',
+    (surface) => {
+      const { getByText } = renderInTable(
+        <PitStatusCell
+          onPitRoad
+          currentSessionType="Race"
+          lastLap={10}
+          carTrackSurface={surface}
+          prevCarTrackSurface={2}
+          isMinimal
+        />
+      );
+      expect(getByText('PIT').className).toContain('border-transparent');
+      expect(getByText('PIT').className).not.toContain('animate-pulse');
+      expect(getByText('PIT').querySelector('.animate-pulse')).toBeNull();
+    }
+  );
 
   it('shows OUT status when conditions are met', () => {
     const { container } = renderInTable(
