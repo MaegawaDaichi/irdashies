@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+import type { SessionProfileMap } from '@irdashies/types';
 import { ProfileSettings } from './ProfileSettings';
+import userEvent from '@testing-library/user-event';
 
 vi.mock('@irdashies/utils/logger', () => ({
   default: { warn: vi.fn() },
@@ -8,6 +10,8 @@ vi.mock('@irdashies/utils/logger', () => ({
 
 const mocks = vi.hoisted(() => ({
   getComponentServerPort: vi.fn(),
+  getSessionProfileMap: vi.fn(),
+  setSessionProfileMap: vi.fn(),
   refreshProfiles: vi.fn(),
   switchProfile: vi.fn(),
   writeText: vi.fn(),
@@ -29,6 +33,8 @@ vi.mock('@irdashies/context', () => ({
     currentProfile: profiles[0],
     profiles,
     bridge: {
+      getSessionProfileMap: mocks.getSessionProfileMap,
+      setSessionProfileMap: mocks.setSessionProfileMap,
       getComponentServerPort: mocks.portDiscoveryAvailable
         ? mocks.getComponentServerPort
         : undefined,
@@ -43,6 +49,8 @@ const expectedUrl = (profile: string, port: number, host = '192.168.1.50') =>
 
 beforeEach(() => {
   mocks.getComponentServerPort.mockReset().mockResolvedValue(4321);
+  mocks.getSessionProfileMap.mockReset().mockResolvedValue({});
+  mocks.setSessionProfileMap.mockReset().mockResolvedValue(undefined);
   mocks.switchProfile.mockReset();
   mocks.writeText.mockReset().mockResolvedValue(undefined);
   mocks.webServerEnabled = true;
@@ -59,6 +67,17 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('ProfileSettings browser layout URLs', () => {
+  it('returns from the delete confirmation to the originating profile Actions button', async () => {
+    render(<ProfileSettings />);
+    await screen.findByDisplayValue(expectedUrl('default', 4321));
+    const trigger = screen.getAllByRole('button', { name: 'Actions' })[1];
+    await userEvent.click(trigger);
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(screen.getByRole('button', { name: 'Keep Profile' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(trigger).toHaveFocus();
+  });
   it.each([3007, 4321])(
     'uses the detected server port %i for displayed and copied OBS URLs',
     async (port) => {
@@ -208,5 +227,33 @@ describe('ProfileSettings browser layout URLs', () => {
     expect(
       screen.getByText(/The built-in web server is turned off/)
     ).toBeInTheDocument();
+  });
+});
+
+describe('ProfileSettings garage mapping', () => {
+  it('loads, saves and clears the garage mapping without losing other triggers', async () => {
+    const map: SessionProfileMap = {
+      race: 'default',
+      spotting: 'default',
+      garage: 'race + night',
+    };
+    mocks.getSessionProfileMap.mockResolvedValue(map);
+    render(<ProfileSettings />);
+    const garage = screen.getByRole('combobox', { name: 'Garage (car setup)' });
+    await waitFor(() => expect(garage).toHaveValue('race + night'));
+    fireEvent.change(garage, { target: { value: 'default' } });
+    await waitFor(() =>
+      expect(mocks.setSessionProfileMap).toHaveBeenLastCalledWith({
+        ...map,
+        garage: 'default',
+      })
+    );
+    fireEvent.change(garage, { target: { value: '' } });
+    await waitFor(() =>
+      expect(mocks.setSessionProfileMap).toHaveBeenLastCalledWith({
+        race: 'default',
+        spotting: 'default',
+      })
+    );
   });
 });
