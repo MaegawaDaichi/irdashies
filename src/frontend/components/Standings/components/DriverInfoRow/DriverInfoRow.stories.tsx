@@ -159,9 +159,26 @@ export const LastLapIsBestTime: Story = {
 };
 
 export const OnPitRoad: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: 'Only the yellow border pulses; the PIT text remains visible.',
+      },
+    },
+  },
   args: {
     ...Primary.args,
     onPitRoad: true,
+    carTrackSurface: 2,
+    prevCarTrackSurface: 3,
+  },
+};
+
+export const InPitBox: Story = {
+  args: {
+    ...OnPitRoad.args,
+    carTrackSurface: 1,
+    prevCarTrackSurface: 2,
   },
 };
 
